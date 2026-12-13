@@ -30,9 +30,7 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-build-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - run: cargo install cargo-llvm-cov --locked
       - run: make lint
       - run: make test
@@ -62,9 +60,7 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-deploy-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-deploy-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - name: Build combined-frontend for /cam/
         working-directory: hil/combined-frontend
         run: trunk build --release --public-url /cam/
@@ -107,10 +103,8 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-preview-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-preview-
-      - uses: jetli/trunk-action@v0.5.0
+      - uses: ./.github/actions/install-trunk
         if: github.event.action != 'closed'
-        with:
-          version: latest
       - name: Build combined-frontend for PR preview
         if: github.event.action != 'closed'
         working-directory: hil/combined-frontend
@@ -184,9 +178,7 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-release-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - name: Build release artifact
         working-directory: hil/combined-frontend
         run: trunk build --release
