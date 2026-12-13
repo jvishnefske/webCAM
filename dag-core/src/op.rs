@@ -11,7 +11,7 @@ pub type Topic = String;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Op {
     // Sources
-    Const(f64),
+    Const(#[cfg_attr(feature = "serde", serde(with = "const_value"))] f64),
     Input(ChannelName),
 
     // Sinks
@@ -31,6 +31,64 @@ pub enum Op {
     // Pub/Sub
     Subscribe(Topic),
     Publish(Topic, NodeId),
+}
+
+/// Serde representation of `Op::Const` values.
+///
+/// JSON has no NaN or infinity: serde_json writes them as `null`, which then
+/// fails to deserialize, so a DAG holding such a constant could be saved but
+/// never loaded again. Non-finite values are written as the strings `"NaN"`,
+/// `"inf"` and `"-inf"` instead; finite values stay plain numbers.
+#[cfg(feature = "serde")]
+mod const_value {
+    use core::fmt;
+    use serde::de::{self, Visitor};
+    use serde::{Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
+        if value.is_nan() {
+            serializer.serialize_str("NaN")
+        } else if value.is_infinite() {
+            serializer.serialize_str(if *value > 0.0 { "inf" } else { "-inf" })
+        } else {
+            serializer.serialize_f64(*value)
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f64, D::Error> {
+        deserializer.deserialize_any(ConstVisitor)
+    }
+
+    struct ConstVisitor;
+
+    impl Visitor<'_> for ConstVisitor {
+        type Value = f64;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str(r#"a number or one of "NaN", "inf", "-inf""#)
+        }
+
+        fn visit_f64<E: de::Error>(self, v: f64) -> Result<f64, E> {
+            Ok(v)
+        }
+
+        fn visit_i64<E: de::Error>(self, v: i64) -> Result<f64, E> {
+            Ok(v as f64)
+        }
+
+        fn visit_u64<E: de::Error>(self, v: u64) -> Result<f64, E> {
+            Ok(v as f64)
+        }
+
+        fn visit_str<E: de::Error>(self, v: &str) -> Result<f64, E> {
+            match v {
+                "NaN" => Ok(f64::NAN),
+                "inf" => Ok(f64::INFINITY),
+                "-inf" => Ok(f64::NEG_INFINITY),
+                _ => Err(E::invalid_value(de::Unexpected::Str(v), &self)),
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

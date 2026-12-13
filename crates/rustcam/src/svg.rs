@@ -41,9 +41,8 @@ pub fn parse_svg(svg: &str) -> Result<Vec<Polyline>, String> {
 
 fn extract_path_d_attrs(svg: &str) -> Vec<String> {
     let mut results = Vec::new();
-    let lower = svg.to_lowercase();
     let mut search = svg;
-    while let Some(idx) = search.to_lowercase().find("<path") {
+    while let Some(idx) = find_tag_ci(search, "<path") {
         let rest = &search[idx..];
         if let Some(end) = rest.find("/>").or_else(|| rest.find('>')) {
             let tag = &rest[..end];
@@ -55,8 +54,24 @@ fn extract_path_d_attrs(svg: &str) -> Vec<String> {
             break;
         }
     }
-    let _ = lower; // used implicitly above
     results
+}
+
+/// Byte offset of the first ASCII-case-insensitive match of `needle` (an
+/// ASCII tag opener such as `<path`) in `haystack`.
+///
+/// The offset indexes `haystack` itself. Searching `haystack.to_lowercase()`
+/// instead, as this code used to, returns offsets into a different string:
+/// lowercasing can change a character's byte length (`İ` is 2 bytes, its
+/// lowercase 3), so slicing the original with them can land inside a
+/// character and panic. It also re-lowercased the rest of the file on every
+/// match, which is quadratic.
+fn find_tag_ci(haystack: &str, needle: &str) -> Option<usize> {
+    let needle = needle.as_bytes();
+    haystack
+        .as_bytes()
+        .windows(needle.len())
+        .position(|w| w.eq_ignore_ascii_case(needle))
 }
 
 fn extract_attr(tag: &str, name: &str) -> Option<String> {
@@ -299,7 +314,7 @@ fn subdivide_quadratic(out: &mut Vec<Vec2>, p0: Vec2, p1: Vec2, p2: Vec2, steps:
 fn extract_rects(svg: &str) -> Vec<Polyline> {
     let mut results = Vec::new();
     let mut search = svg;
-    while let Some(idx) = search.to_lowercase().find("<rect") {
+    while let Some(idx) = find_tag_ci(search, "<rect") {
         let rest = &search[idx..];
         if let Some(end) = rest.find("/>").or_else(|| rest.find('>')) {
             let tag = &rest[..end];
@@ -339,7 +354,7 @@ fn extract_rects(svg: &str) -> Vec<Polyline> {
 fn extract_circles(svg: &str) -> Vec<Polyline> {
     let mut results = Vec::new();
     let mut search = svg;
-    while let Some(idx) = search.to_lowercase().find("<circle") {
+    while let Some(idx) = find_tag_ci(search, "<circle") {
         let rest = &search[idx..];
         if let Some(end) = rest.find("/>").or_else(|| rest.find('>')) {
             let tag = &rest[..end];
@@ -377,7 +392,7 @@ fn extract_poly_elements(svg: &str) -> Vec<Polyline> {
     for (tag_name, is_closed) in &[("polygon", true), ("polyline", false)] {
         let needle = format!("<{}", tag_name);
         let mut search = svg;
-        while let Some(idx) = search.to_lowercase().find(&needle) {
+        while let Some(idx) = find_tag_ci(search, &needle) {
             let rest = &search[idx..];
             if let Some(end) = rest.find("/>").or_else(|| rest.find('>')) {
                 let tag = &rest[..end];
@@ -824,5 +839,23 @@ mod tests {
         let rects = extract_rects(svg);
         assert_eq!(rects.len(), 1);
         assert_eq!(rects[0].points[0], Vec2::new(0.0, 0.0));
+    }
+
+    // Found by fuzzing rustcam_svg: offsets from `to_lowercase()` were used
+    // to slice the original text, and `İ` lowercases to a longer string.
+    #[test]
+    fn non_ascii_before_a_tag_does_not_shift_offsets() {
+        let svg = "İİİİİİ<path€€€ d=\"M 0 0 L 1 1\"/><RECT width=\"2\" height=\"3\"/>";
+        let polylines = parse_svg(svg).unwrap();
+        assert_eq!(polylines.len(), 2);
+        assert_eq!(polylines[0].points.len(), 2);
+        assert_eq!(polylines[1].points.len(), 4);
+    }
+
+    #[test]
+    fn find_tag_ci_matches_ascii_case_insensitively() {
+        assert_eq!(find_tag_ci("İ<PaTh d", "<path"), Some(2));
+        assert_eq!(find_tag_ci("<pat", "<path"), None);
+        assert_eq!(find_tag_ci("", "<path"), None);
     }
 }

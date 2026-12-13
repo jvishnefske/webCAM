@@ -1,0 +1,1 @@
+[{"Input":"adc0"},{"Const":2.0},{"Mul":[0,1]},{"Output":["pwm0",2]}]

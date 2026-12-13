@@ -1,0 +1,9 @@
+@target(rp2040)
+block sensor: adc_source(channel = 0)
+block amp: gain(2.5)
+
+@target(host)
+block display: plot("Sensor Output")
+
+sensor.out -> amp.input
+amp.out -> display.input

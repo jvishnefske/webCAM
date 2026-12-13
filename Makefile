@@ -1,7 +1,7 @@
 .PHONY: build wasm lint test ts ci release serve serve-leptos clean help verify \
        hil-firmware hil-stm32 hil-pi-zero hil-jlink-flash hil-verify all \
        dag-frontend combined-frontend embed-assets ts-combined version hil-e2e \
-       require-wasm-assets test-frontend-wasm
+       require-wasm-assets test-frontend-wasm fuzz
 
 WASM_TARGET = wasm32-unknown-unknown
 
@@ -42,6 +42,15 @@ lint: ## Run clippy on all host crates (matches CI)
 
 test: ## Run all library crate tests with coverage (llvm-cov)
 	cargo llvm-cov --fail-under-functions 92 --workspace $(WORKSPACE_EXCLUDES)
+
+FUZZ_SECONDS ?= 60
+FUZZ_TARGETS = rustcam_gcode rustcam_svg rustcam_stl flow_roundtrip dag_decode dag_http backplane_packets
+
+fuzz: ## Run every cargo-fuzz target for FUZZ_SECONDS each (needs nightly + cargo-fuzz)
+	cd fuzz && for t in $(FUZZ_TARGETS); do \
+		dict=""; if [ -f "$$t.dict" ]; then dict="-dict=$$t.dict"; fi; \
+		cargo fuzz run $$t -- -max_total_time=$(FUZZ_SECONDS) $$dict || exit 1; \
+	done
 
 wasm: wasm-cam wasm-dataflow ## Build all WASM targets
 

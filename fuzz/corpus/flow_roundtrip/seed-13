@@ -1,0 +1,5 @@
+# This is a comment
+block a: constant(1.0)
+# Another comment
+a.out -> b.input
+block b: gain(2.0)

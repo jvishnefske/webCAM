@@ -6,7 +6,18 @@ impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Value::Int(n) => write!(f, "{n}"),
-            Value::Float(v) => write!(f, "{v:?}"),
+            // `{:?}` switches to exponent notation (`1e110`, `1e-7`), which
+            // the grammar does not accept. `{}` never does and still prints
+            // the shortest digits that round-trip; add the `.0` it omits for
+            // whole numbers so the literal stays a float.
+            Value::Float(v) => {
+                let s = v.to_string();
+                if s.contains('.') || !v.is_finite() {
+                    write!(f, "{s}")
+                } else {
+                    write!(f, "{s}.0")
+                }
+            }
             Value::Text(s) => {
                 write!(f, "\"")?;
                 for ch in s.chars() {
@@ -173,6 +184,19 @@ mod tests {
     fn print_value_float() {
         assert_eq!(Value::Float(42.0).to_string(), "42.0");
         assert_eq!(Value::Float(2.5).to_string(), "2.5");
+    }
+
+    // Found by fuzz/fuzz_targets/flow_roundtrip.rs: large and small floats
+    // printed in exponent notation, which the parser rejects.
+    #[test]
+    fn print_value_float_never_uses_exponent() {
+        for v in [1e110, 1e-7, 1.5e17, -2.5e-12, -0.0, 123456789.0] {
+            let printed = Value::Float(v).to_string();
+            assert!(!printed.contains('e'), "{printed}");
+            assert_eq!(crate::parser::flow_parser::float(&printed), Ok(v));
+        }
+        assert_eq!(Value::Float(-0.0).to_string(), "-0.0");
+        assert_eq!(Value::Float(1e-7).to_string(), "0.0000001");
     }
 
     #[test]

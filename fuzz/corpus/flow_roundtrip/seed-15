@@ -1,0 +1,3 @@
+@target(rp2040)
+@priority(1)
+block led: pwm_sink(channel = 0)

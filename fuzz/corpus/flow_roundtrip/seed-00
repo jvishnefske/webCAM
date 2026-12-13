@@ -1,0 +1,4 @@
+block a: constant(1.0)
+block b: gain(2.5)
+
+a.out -> b.input
