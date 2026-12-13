@@ -286,7 +286,12 @@ mod tests {
             }
         }
 
-        let transport = UdpTransport::with_defaults().expect("transport creation failed");
+        // An ephemeral port, not the default one: tests run in parallel and
+        // node_publish_increments_seq multicasts to the default port, so a
+        // socket bound there could receive that datagram and poll() would
+        // (correctly) report it.
+        let transport =
+            UdpTransport::new(DEFAULT_MULTICAST_ADDR, 0).expect("transport creation failed");
         let mut node = Node::new(NodeId::new(2), transport);
 
         // Register a handler -- exercises register_handler

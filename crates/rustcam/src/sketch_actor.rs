@@ -179,7 +179,7 @@ impl SketchActor {
     /// Process all queued messages, returning the id of the last entity
     /// created (if any) and a snapshot after solving.
     pub fn pump(&mut self) -> (Option<u32>, SketchSnapshot) {
-        let msgs: Vec<Msg> = self.mailbox.drain(..).collect();
+        let msgs = std::mem::take(&mut self.mailbox);
         let mut last_id = None;
         for msg in msgs {
             match msg {

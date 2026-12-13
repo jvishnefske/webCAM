@@ -158,9 +158,7 @@ impl SimState {
     pub fn reset(&mut self) {
         self.tick = 0;
         self.pubsub.clear();
-        for v in &mut self.values {
-            *v = 0.0;
-        }
+        self.values.fill(0.0);
     }
 }
 

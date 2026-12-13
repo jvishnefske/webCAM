@@ -172,7 +172,7 @@ impl WasmSimPeripherals {
     /// Drain the TCP socket's send buffer (read what the block sent).
     pub fn drain_tcp_data(&mut self, id: u8) -> Vec<u8> {
         if let Some(sock) = self.tcp_sockets.get_mut(&id) {
-            sock.send_buf.drain(..).collect()
+            std::mem::take(&mut sock.send_buf)
         } else {
             Vec::new()
         }

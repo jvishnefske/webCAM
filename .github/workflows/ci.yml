@@ -16,12 +16,12 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
           components: clippy
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -30,9 +30,7 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-build-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - run: cargo install cargo-llvm-cov --locked
       - run: make lint
       - run: make test
@@ -49,11 +47,11 @@ jobs:
     concurrency:
       group: deploy-external
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -62,9 +60,7 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-deploy-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-deploy-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - name: Build combined-frontend for /cam/
         working-directory: hil/combined-frontend
         run: trunk build --release --public-url /cam/
@@ -91,13 +87,13 @@ jobs:
       group: pr-preview-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event.action != 'closed'
       - uses: dtolnay/rust-toolchain@stable
         if: github.event.action != 'closed'
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.event.action != 'closed'
         with:
           path: |
@@ -107,10 +103,8 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-preview-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-preview-
-      - uses: jetli/trunk-action@v0.5.0
+      - uses: ./.github/actions/install-trunk
         if: github.event.action != 'closed'
-        with:
-          version: latest
       - name: Build combined-frontend for PR preview
         if: github.event.action != 'closed'
         working-directory: hil/combined-frontend
@@ -171,11 +165,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
@@ -184,15 +178,13 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-release-
-      - uses: jetli/trunk-action@v0.5.0
-        with:
-          version: latest
+      - uses: ./.github/actions/install-trunk
       - name: Build release artifact
         working-directory: hil/combined-frontend
         run: trunk build --release
       - name: Zip dist
         run: cd hil/combined-frontend/dist && zip -r ../../../rustcam-combined.zip .
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@bf086daee56da7ada83549cda7cd1bdfa0780815 # v3.0.5
         with:
           files: rustcam-combined.zip
           generate_release_notes: true
