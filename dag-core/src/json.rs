@@ -153,4 +153,57 @@ mod tests {
         assert!(json.contains(r#""Mul":[0,1]"#));
         assert!(json.contains(r#""Output":["pwm0",2]"#));
     }
+
+    // Found by fuzz/fuzz_targets/dag_decode.rs: without serde_json's
+    // float_roundtrip feature this constant came back 1 ULP smaller.
+    #[test]
+    fn test_const_survives_json_round_trip_bit_exact() {
+        let value = f64::from_bits(0x3FF0_0000_0008_0000);
+        let mut dag = Dag::new();
+        dag.add_op(Op::Const(value)).unwrap();
+        let back = decode_dag_json(&encode_dag_json(&dag)).unwrap();
+        match back.nodes() {
+            [Op::Const(v)] => assert_eq!(v.to_bits(), value.to_bits()),
+            other => panic!("unexpected nodes {other:?}"),
+        }
+    }
+
+    // Found by fuzz/fuzz_targets/dag_decode.rs: a CBOR-loaded DAG with a NaN
+    // or infinite constant encoded to JSON `null` and could not be decoded.
+    #[test]
+    fn test_non_finite_consts_round_trip_through_json() {
+        let mut dag = Dag::new();
+        for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.0, 3.0] {
+            dag.add_op(Op::Const(v)).unwrap();
+        }
+        let json = encode_dag_json_string(&dag);
+        assert_eq!(
+            json,
+            r#"[{"Const":"NaN"},{"Const":"inf"},{"Const":"-inf"},{"Const":-0.0},{"Const":3.0}]"#
+        );
+        let back = decode_dag_json(json.as_bytes()).unwrap();
+        let values: Vec<f64> = back
+            .nodes()
+            .iter()
+            .map(|op| match op {
+                Op::Const(v) => *v,
+                other => panic!("unexpected op {other:?}"),
+            })
+            .collect();
+        assert!(values[0].is_nan());
+        assert_eq!(values[1..], [f64::INFINITY, f64::NEG_INFINITY, -0.0, 3.0]);
+        assert!(values[3].is_sign_negative());
+    }
+
+    #[test]
+    fn test_const_accepts_integers_and_rejects_unknown_names() {
+        let dag = decode_dag_json_str(r#"[{"Const":2},{"Const":-3}]"#).unwrap();
+        assert_eq!(dag.nodes(), &[Op::Const(2.0), Op::Const(-3.0)]);
+        for bad in [r#"[{"Const":"Infinity"}]"#, r#"[{"Const":null}]"#] {
+            assert!(matches!(
+                decode_dag_json_str(bad),
+                Err(JsonDecodeError::Json(_))
+            ));
+        }
+    }
 }

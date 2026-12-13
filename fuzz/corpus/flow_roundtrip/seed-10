@@ -1,0 +1,4 @@
+block ctrl: state_machine {
+  initial: idle
+  states: [idle, running]
+}

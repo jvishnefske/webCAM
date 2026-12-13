@@ -13,15 +13,17 @@ peg::parser! {
             = s:$(['a'..='z' | 'A'..='Z' | '_']['a'..='z' | 'A'..='Z' | '0'..='9' | '_']*)
             { s.to_string() }
 
-        // Floats: optional '-', digits, '.', digits
+        // Floats: optional '-', digits, '.', digits. Literals too large for
+        // f64 are a parse error: infinity has no `.flow` spelling to print.
         pub rule float() -> f64
             = s:$("-"? ['0'..='9']+ "." ['0'..='9']+)
-            { s.parse().unwrap() }
+            {? s.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or("finite float") }
 
-        // Integers: optional '-', digits
+        // Integers: optional '-', digits. Out-of-range literals are a parse
+        // error rather than a panic.
         pub rule int() -> i64
             = s:$("-"? ['0'..='9']+)
-            { s.parse().unwrap() }
+            {? s.parse().or(Err("integer in i64 range")) }
 
         // String escape sequences
         rule string_char() -> char
@@ -414,5 +416,27 @@ mod tests {
         assert_eq!(result.annotations.len(), 2);
         assert_eq!(result.annotations[0].name, "target");
         assert_eq!(result.annotations[1].name, "priority");
+    }
+
+    // Found by fuzz/fuzz_targets/flow_roundtrip.rs: an integer literal past
+    // i64 hit `unwrap()` on the ParseIntError and panicked.
+    #[test]
+    fn out_of_range_int_is_a_parse_error() {
+        assert!(flow_parser::value("99999999999999999999").is_err());
+        assert!(crate::parse("block a: constant(99999999999999999999)\n").is_err());
+        assert_eq!(
+            flow_parser::value("-9223372036854775808"),
+            Ok(Value::Int(i64::MIN))
+        );
+    }
+
+    // A float literal that overflows to infinity would print as `inf`, which
+    // reparses as an identifier, so it is rejected too.
+    #[test]
+    fn float_overflowing_to_infinity_is_a_parse_error() {
+        let huge = format!("1{}.0", "0".repeat(400));
+        assert!(flow_parser::float(&huge).is_err());
+        assert!(crate::parse(&format!("block a: gain({huge})\n")).is_err());
+        assert_eq!(flow_parser::float("2.5"), Ok(2.5));
     }
 }

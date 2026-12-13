@@ -1,0 +1,2 @@
+@target(rp2040)
+block sensor: adc_source(channel = 0)

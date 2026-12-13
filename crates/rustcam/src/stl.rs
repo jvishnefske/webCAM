@@ -13,14 +13,22 @@ pub fn parse_stl(data: &[u8]) -> Result<Mesh, String> {
     // ASCII STL starts with "solid " (but some binary files also do)
     // Heuristic: if it starts with "solid" and the declared triangle count
     // doesn't match the file size, treat as ASCII.
-    if data.starts_with(b"solid") {
-        let tri_count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as usize;
-        let expected_len = 84 + tri_count * 50;
-        if expected_len != data.len() {
-            return parse_ascii_stl(data);
-        }
+    if data.starts_with(b"solid") && binary_stl_len(data) != Some(data.len()) {
+        return parse_ascii_stl(data);
     }
     parse_binary_stl(data)
+}
+
+/// Total byte length a binary STL with the header's triangle count must have
+/// (84-byte header + 50 bytes per triangle), or `None` if that does not fit
+/// in `usize`. On wasm32 `usize` is 32 bits, where an unchecked
+/// `84 + count * 50` from a hostile header wraps around to a small number.
+fn binary_stl_len(data: &[u8]) -> Option<usize> {
+    let tri_count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]);
+    usize::try_from(tri_count)
+        .ok()?
+        .checked_mul(50)?
+        .checked_add(84)
 }
 
 fn read_f32_le(data: &[u8], offset: usize) -> f32 {
@@ -44,15 +52,14 @@ fn parse_binary_stl(data: &[u8]) -> Result<Mesh, String> {
     if data.len() < 84 {
         return Err("Binary STL too short".into());
     }
-    let tri_count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]) as usize;
-    let expected = 84 + tri_count * 50;
-    if data.len() < expected {
+    let Some(expected) = binary_stl_len(data).filter(|&n| n <= data.len()) else {
         return Err(format!(
-            "Binary STL truncated: expected {} bytes, got {}",
-            expected,
+            "Binary STL truncated: header declares {} triangles, got {} bytes",
+            u32::from_le_bytes([data[80], data[81], data[82], data[83]]),
             data.len()
         ));
-    }
+    };
+    let tri_count = (expected - 84) / 50;
     let mut triangles = Vec::with_capacity(tri_count);
     for i in 0..tri_count {
         let base = 84 + i * 50;
@@ -305,5 +312,15 @@ endsolid cube";
         // Size matches: 84 + 1*50 = 134 bytes
         let mesh = parse_stl(&data).unwrap();
         assert_eq!(mesh.triangles.len(), 1);
+    }
+
+    // On wasm32 `84 + count * 50` overflowed for a hostile header count; the
+    // length is now computed with checked arithmetic.
+    #[test]
+    fn test_huge_declared_triangle_count_is_truncation_error() {
+        let mut data = vec![0u8; 84 + 50];
+        data[80..84].copy_from_slice(&u32::MAX.to_le_bytes());
+        let err = parse_stl(&data).unwrap_err();
+        assert!(err.contains("truncated"), "{err}");
     }
 }

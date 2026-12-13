@@ -15,6 +15,8 @@ json = ["serde", "dep:serde_json"]
 minicbor = { version = "0.25", default-features = false, features = ["derive", "alloc"] }
 libm = "0.2"
 serde = { version = "1", default-features = false, features = ["derive", "alloc"], optional = true }
-serde_json = { version = "1", default-features = false, features = ["alloc"], optional = true }
+# float_roundtrip: without it serde_json may parse a float 1 ULP off what it
+# printed, so a DAG constant changes across a JSON save/load.
+serde_json = { version = "1", default-features = false, features = ["alloc", "float_roundtrip"], optional = true }
 
 [dev-dependencies]

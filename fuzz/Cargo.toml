@@ -1,0 +1,68 @@
+[package]
+name = "webcam-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rustcam = { path = "../crates/rustcam" }
+parser = { path = "../parser" }
+dag-core = { path = "../dag-core", features = ["json"] }
+dag-runtime = { path = "../dag-runtime" }
+hil-backplane = { path = "../hil/hil-backplane" }
+
+# Keep this crate out of the main workspace: it is host-only and nightly-only.
+[workspace]
+
+[[bin]]
+name = "rustcam_gcode"
+path = "fuzz_targets/rustcam_gcode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rustcam_svg"
+path = "fuzz_targets/rustcam_svg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rustcam_stl"
+path = "fuzz_targets/rustcam_stl.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "flow_roundtrip"
+path = "fuzz_targets/flow_roundtrip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dag_decode"
+path = "fuzz_targets/dag_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dag_http"
+path = "fuzz_targets/dag_http.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backplane_packets"
+path = "fuzz_targets/backplane_packets.rs"
+test = false
+doc = false
+bench = false

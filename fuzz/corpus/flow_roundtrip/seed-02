@@ -1,0 +1,7 @@
+@target(rp2040)
+block s: adc_source(channel = 0)
+
+@target(host)
+block p: plot("Signal")
+
+s.out -> p.input
