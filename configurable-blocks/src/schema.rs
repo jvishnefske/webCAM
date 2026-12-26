@@ -74,6 +74,40 @@ impl BlockCategory {
     }
 }
 
+/// Pubsub or hardware channel declared by a configurable block.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeclaredChannel {
+    /// Channel name (e.g. "motor/setpoint", "adc0").
+    pub name: String,
+    /// Whether this is an input (subscribe/read) or output (publish/write).
+    pub direction: ChannelDirection,
+    /// Channel kind — pubsub topic or hardware I/O.
+    pub kind: ChannelKind,
+    /// Optional DAG type name (e.g. "i32", "f32", "bool").
+    ///
+    /// When `None`, the channel defaults to `f64` (the standard DAG scalar).
+    /// The string maps to a [`dag_core::types::DagType`] at lowering time via
+    /// [`DagType::from_name`](dag_core::types::DagType::from_name).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel_type: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelDirection {
+    Input,
+    Output,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChannelKind {
+    /// Pub/Sub topic (maps to DAG Subscribe/Publish ops).
+    PubSub,
+    /// Hardware I/O channel (maps to DAG Input/Output ops).
+    Hardware,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,38 +237,4 @@ mod tests {
         let restored: FieldKind = serde_json::from_str(&json).expect("deserialize Select");
         assert_eq!(kind, restored);
     }
-}
-
-/// Pubsub or hardware channel declared by a configurable block.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DeclaredChannel {
-    /// Channel name (e.g. "motor/setpoint", "adc0").
-    pub name: String,
-    /// Whether this is an input (subscribe/read) or output (publish/write).
-    pub direction: ChannelDirection,
-    /// Channel kind — pubsub topic or hardware I/O.
-    pub kind: ChannelKind,
-    /// Optional DAG type name (e.g. "i32", "f32", "bool").
-    ///
-    /// When `None`, the channel defaults to `f64` (the standard DAG scalar).
-    /// The string maps to a [`dag_core::types::DagType`] at lowering time via
-    /// [`DagType::from_name`](dag_core::types::DagType::from_name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub channel_type: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ChannelDirection {
-    Input,
-    Output,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ChannelKind {
-    /// Pub/Sub topic (maps to DAG Subscribe/Publish ops).
-    PubSub,
-    /// Hardware I/O channel (maps to DAG Input/Output ops).
-    Hardware,
 }
