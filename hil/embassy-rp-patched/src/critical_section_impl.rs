@@ -55,8 +55,9 @@ impl RpSpinlockCs {
                 // Read the spinlock reserved for `critical_section`
                 if let Some(lock) = Spinlock31::try_claim() {
                     // We just acquired the lock.
-                    // 1. Forget it, so we don't immediately unlock
-                    core::mem::forget(lock);
+                    // 1. Keep it claimed past this scope: `ManuallyDrop` skips the
+                    //    unlocking `Drop`, and `release()` unlocks it explicitly.
+                    let _claimed = core::mem::ManuallyDrop::new(lock);
                     // 2. Store which core we are so we can tell if we're called recursively
                     LOCK_OWNER.store(core, Ordering::Relaxed);
                     break;

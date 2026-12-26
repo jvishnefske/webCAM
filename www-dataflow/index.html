@@ -36,6 +36,7 @@
       <!-- Block palette — primary interaction -->
       <section class="mb-4">
         <h2 class="df-section-head">Blocks</h2>
+        <label for="df-palette-filter" class="sr-only">Search blocks</label>
         <input type="text" id="df-palette-filter" placeholder="Search blocks..." class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-xs mb-2 focus:outline-none focus:border-accent"/>
         <div id="df-sidebar-palette" class="max-h-[220px] overflow-y-auto border border-border rounded bg-bg"></div>
         <p class="text-[10px] text-text-dim mt-1.5 leading-snug">
@@ -60,11 +61,11 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[11px] text-text-dim mb-0.5">Time step (s)</label>
+            <label class="block text-[11px] text-text-dim mb-0.5" for="df-dt">Time step (s)</label>
             <input type="number" id="df-dt" value="0.01" step="0.001" min="0.0001" class="w-full bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
           </div>
           <div>
-            <label class="block text-[11px] text-text-dim mb-0.5">Speed</label>
+            <label class="block text-[11px] text-text-dim mb-0.5" for="df-speed">Speed</label>
             <input type="number" id="df-speed" value="1" step="0.5" min="0" class="w-full bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
           </div>
         </div>
@@ -75,7 +76,7 @@
         <h2 class="df-section-head">Batch</h2>
         <div class="flex gap-1 items-end">
           <div class="flex-1">
-            <label class="block text-[11px] text-text-dim mb-0.5">Steps</label>
+            <label class="block text-[11px] text-text-dim mb-0.5" for="df-batch-steps">Steps</label>
             <input type="number" id="df-batch-steps" value="100" step="10" min="1" class="w-full bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
           </div>
           <button class="btn btn-secondary btn-sm" id="df-batch">Run</button>
@@ -94,6 +95,7 @@
       <section id="df-hil-section" class="mb-4">
         <h2 class="df-section-head">HIL Connection</h2>
         <div class="flex gap-1 mb-1">
+          <label for="hil-ws-url" class="sr-only">HIL WebSocket URL</label>
           <input id="hil-ws-url" type="text" value="ws://169.254.1.1:8080" class="flex-1 bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
           <button class="btn btn-primary btn-sm" id="hil-connect">Connect</button>
         </div>
@@ -108,6 +110,7 @@
       <section class="mb-4">
         <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Panel</h2>
         <div class="flex items-center gap-2 mb-2">
+          <label for="panel-name" class="sr-only">Panel name</label>
           <input type="text" id="panel-name" value="My Panel" class="flex-1 bg-bg border border-border text-text px-2 py-1.5 rounded text-xs focus:outline-none focus:border-accent"/>
         </div>
         <div class="flex gap-1">
@@ -135,6 +138,7 @@
       <section class="mb-4">
         <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Live Connection</h2>
         <div class="flex gap-1 mb-1">
+          <label for="panel-hil-url" class="sr-only">Live connection WebSocket URL</label>
           <input id="panel-hil-url" type="text" value="ws://169.254.1.1:8080" class="flex-1 bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
           <button class="btn btn-primary btn-sm" id="panel-hil-connect">Connect</button>
         </div>

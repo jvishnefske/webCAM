@@ -101,7 +101,9 @@ async function boot(): Promise<void> {
     cam.setWasmReady(true);
     initDataflow();
     initPanel();
-    initVersion();
+    // initVersion catches its own errors (version.json is optional), so
+    // its promise never rejects.
+    void initVersion();
     setMode('dataflow');
     $('status').textContent = 'WASM loaded — drop a file to begin.';
     $('status').className = 'text-xs mt-2 min-h-4 text-success';
@@ -111,4 +113,7 @@ async function boot(): Promise<void> {
   }
 }
 
-boot();
+boot().catch((e: unknown) => {
+  $('status').textContent = 'Failed to start: ' + e;
+  $('status').className = 'text-xs mt-2 min-h-4 text-danger';
+});

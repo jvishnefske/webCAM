@@ -778,7 +778,8 @@ function toggleHwPanel() {
   panel.style.display = visible ? 'none' : 'block';
   document.getElementById('btn-hw')!.classList.toggle('active', !visible);
   if (!visible) {
-    fetchChannels();
+    // fetchChannels swallows network errors, so its promise never rejects.
+    void fetchChannels();
     renderHwPanel();
   }
 }
@@ -837,9 +838,11 @@ async function init() {
   });
 
   loadSavedState();
-  fetchChannels();
+  void fetchChannels();
   render();
   updateStatus();
 }
 
-init();
+init().catch((e: unknown) => {
+  document.getElementById('st-result')!.textContent = 'Init failed: ' + e;
+});
