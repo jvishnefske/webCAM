@@ -7,9 +7,9 @@
 // lines. Each `<!-- include:FILE#NAME -->` line of the template (FILE
 // relative to this directory) is replaced by the lines of that region.
 //
-// Usage: node compose-html.mjs [template] [output]
+// Usage: node compose-html.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -42,13 +42,24 @@ export function compose(template, read) {
     .join('\n');
 }
 
+const TEMPLATE = join(here, 'index.template.html');
+const OUTPUT = join(here, 'index.html');
+// Included pages must live in this repository.
+const ROOT = resolve(here, '..');
+
+/** Read an include target given relative to the template's directory. */
+export function readInclude(file) {
+  const path = resolve(here, file);
+  const rel = relative(ROOT, path);
+  if (rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`include ${file} is outside the repository`);
+  }
+  return readFileSync(path, 'utf8');
+}
+
 function main() {
-  const template = resolve(here, process.argv[2] ?? 'index.template.html');
-  const output = resolve(here, process.argv[3] ?? 'index.html');
-  const html = compose(readFileSync(template, 'utf8'), (file) =>
-    readFileSync(join(dirname(template), file), 'utf8'));
-  writeFileSync(output, html);
-  console.log(`compose-html: wrote ${output}`);
+  writeFileSync(OUTPUT, compose(readFileSync(TEMPLATE, 'utf8'), readInclude));
+  console.log(`compose-html: wrote ${OUTPUT}`);
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {

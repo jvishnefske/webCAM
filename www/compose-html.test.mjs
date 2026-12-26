@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { compose, region } from './compose-html.mjs';
+import { compose, readInclude, region } from './compose-html.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const readRel = (file) => readFileSync(join(here, file), 'utf8');
@@ -57,12 +57,22 @@ describe('compose', () => {
   });
 
   it('builds the combined page from the real template', () => {
-    const html = compose(readRel('index.template.html'), readRel);
+    const html = compose(readRel('index.template.html'), readInclude);
     expect(html).not.toMatch(/<!-- (include|region|endregion):/);
     for (const id of ['cam-sidebar-content', 'dataflow-sidebar-content', 'panel-sidebar-content',
       'df-board-name', 'sketch-canvas-wrap', 'df-plot-canvas']) {
       expect(html).toContain(`id="${id}"`);
     }
     expect(html.trimStart().startsWith('<!DOCTYPE html>')).toBe(true);
+  });
+});
+
+describe('readInclude', () => {
+  it('reads pages inside the repository', () => {
+    expect(readInclude('../www-cam/index.html')).toContain('<!-- region:cam-sidebar');
+  });
+
+  it('refuses paths outside the repository', () => {
+    expect(() => readInclude('../../etc/passwd')).toThrow('outside the repository');
   });
 });
