@@ -400,7 +400,7 @@ pub fn parse_line(line: &str) -> Result<GCodeCommand, ParseError> {
         (Some(&(_, g)), _) => parse_g_code(g as u8, &words),
         (None, Some(&(_, m))) => parse_m_code(m as u8, &words),
         (None, None) => {
-            if words.iter().any(|(c, _)| matches!(c, 'X' | 'Y' | 'Z')) {
+            if words.iter().any(|(c, _)| matches!(c, 'X'..='Z')) {
                 parse_g_code(1, &words)
             } else {
                 Ok(GCodeCommand::Raw(line))

@@ -68,13 +68,24 @@ jobs:
         run: |
           echo '{"sha":"'"${GITHUB_SHA::8}"'","date":"'"$(date -u +%FT%TZ)"'","ref":"'"$GITHUB_REF_NAME"'"}' \
             > hil/combined-frontend/dist/version.json
-      - uses: peaceiris/actions-gh-pages@v4
+      # The gh-pages root also holds PR previews and hand-maintained sub-apps,
+      # so it is not wiped; the script swaps out only the files the previous
+      # main deploy published (listed in .deploy-manifest).
+      - name: Check out jvishnefske/cam gh-pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          deploy_key: ${{ secrets.CAM_DEPLOY_KEY }}
-          external_repository: jvishnefske/cam
-          publish_dir: ./hil/combined-frontend/dist
-          publish_branch: gh-pages
-          keep_files: true
+          repository: jvishnefske/cam
+          ref: gh-pages
+          path: _cam
+          ssh-key: ${{ secrets.CAM_DEPLOY_KEY }}
+      - name: Publish combined-frontend to jvishnefske/cam gh-pages
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          scripts/deploy-gh-pages.sh hil/combined-frontend/dist _cam "deploy: ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
 
   deploy-preview:
     needs: build
@@ -109,7 +120,9 @@ jobs:
         if: github.event.action != 'closed'
         working-directory: hil/combined-frontend
         run: trunk build --release --public-url /cam/pr-preview/pr-${{ github.event.pull_request.number }}/
-      - uses: peaceiris/actions-gh-pages@v4
+      # keep_files: false clears only destination_dir, so a re-push of the
+      # same PR replaces its preview instead of piling up old hashed bundles.
+      - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         if: github.event.action != 'closed'
         with:
           deploy_key: ${{ secrets.CAM_DEPLOY_KEY }}
@@ -117,9 +130,9 @@ jobs:
           publish_dir: ./hil/combined-frontend/dist
           publish_branch: gh-pages
           destination_dir: pr-preview/pr-${{ github.event.pull_request.number }}
-          keep_files: true
+          keep_files: false
 
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         if: github.event.action != 'closed'
         with:
           script: |
