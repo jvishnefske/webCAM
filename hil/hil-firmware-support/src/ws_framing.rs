@@ -4,7 +4,8 @@
 //! WebSocket server: HTTP upgrade handshake, binary frame read/write,
 //! and close/ping handling. All operations use fixed-size buffers.
 //!
-//! Pure functions (base64, HTTP header parsing) are always available.
+//! Pure functions (HTTP header parsing, the upgrade response) are always
+//! available.
 //! TCP socket operations require the `tcp` feature.
 
 #[cfg(feature = "tcp")]
@@ -30,53 +31,6 @@ pub enum WsError {
     Protocol,
     /// Connection closed by peer.
     Closed,
-}
-
-/// Standard base64 alphabet used for encoding SHA-1 digests.
-const B64_CHARS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-/// Encodes a byte slice as base64 into the output buffer.
-///
-/// Only needs to handle the 20-byte SHA-1 output (producing 28 base64
-/// characters plus one `=` pad character). Returns the number of bytes
-/// written to `output`.
-///
-/// # Panics
-///
-/// Panics if `output` is too small to hold the encoded result. The
-/// required size is `4 * ((input.len() + 2) / 3)`.
-pub fn base64_encode(input: &[u8], output: &mut [u8]) -> usize {
-    let mut i = 0;
-    let mut o = 0;
-    while i + 2 < input.len() {
-        let b0 = input[i];
-        let b1 = input[i + 1];
-        let b2 = input[i + 2];
-        output[o] = B64_CHARS[((b0 >> 2) & 0x3F) as usize];
-        output[o + 1] = B64_CHARS[(((b0 & 0x03) << 4) | ((b1 >> 4) & 0x0F)) as usize];
-        output[o + 2] = B64_CHARS[(((b1 & 0x0F) << 2) | ((b2 >> 6) & 0x03)) as usize];
-        output[o + 3] = B64_CHARS[(b2 & 0x3F) as usize];
-        i += 3;
-        o += 4;
-    }
-    let remaining = input.len() - i;
-    if remaining == 1 {
-        let b0 = input[i];
-        output[o] = B64_CHARS[((b0 >> 2) & 0x3F) as usize];
-        output[o + 1] = B64_CHARS[((b0 & 0x03) << 4) as usize];
-        output[o + 2] = b'=';
-        output[o + 3] = b'=';
-        o += 4;
-    } else if remaining == 2 {
-        let b0 = input[i];
-        let b1 = input[i + 1];
-        output[o] = B64_CHARS[((b0 >> 2) & 0x3F) as usize];
-        output[o + 1] = B64_CHARS[(((b0 & 0x03) << 4) | ((b1 >> 4) & 0x0F)) as usize];
-        output[o + 2] = B64_CHARS[((b1 & 0x0F) << 2) as usize];
-        output[o + 3] = b'=';
-        o += 4;
-    }
-    o
 }
 
 /// Writes all bytes in `buf` to the TCP socket.
@@ -185,39 +139,26 @@ pub fn parse_upgrade_key(buf: &[u8]) -> Option<[u8; 24]> {
     None
 }
 
+/// Length of the HTTP 101 response that [`build_upgrade_response`] writes
+/// (no sub-protocol is negotiated, so the response has a fixed size).
+pub const UPGRADE_RESPONSE_LEN: usize = 129;
+
 /// Builds the HTTP 101 Switching Protocols response for a WebSocket upgrade.
 ///
-/// Concatenates the client key with the RFC 6455 magic GUID, computes the
-/// SHA-1 hash, base64-encodes it, and writes the complete HTTP response
-/// into `buf`. Returns the number of bytes written.
-///
-/// # Panics
-///
-/// Panics if `buf` is shorter than 256 bytes, which is always sufficient
-/// for the fixed-format upgrade response.
-pub fn build_upgrade_response(key: &[u8; 24], buf: &mut [u8]) -> usize {
-    // Concatenate key + magic GUID and compute SHA-1
-    let mut sha1 = sha1_smol::Sha1::new();
-    sha1.update(key);
-    sha1.update(b"258EAFA5-E914-47DA-95CA-5AB5D3F3ABDA");
-    let hash = sha1.digest().bytes();
-
-    // Base64-encode the 20-byte hash -> 28 characters
-    let mut accept_b64 = [0u8; 28];
-    let b64_len = base64_encode(&hash, &mut accept_b64);
-
-    // Write the HTTP 101 response
-    let header = b"HTTP/1.1 101 Switching Protocols\r\n\
-                   Upgrade: websocket\r\n\
-                   Connection: Upgrade\r\n\
-                   Sec-WebSocket-Accept: ";
-    let trailer = b"\r\n\r\n";
-
-    let total = header.len() + b64_len + trailer.len();
-    buf[..header.len()].copy_from_slice(header);
-    buf[header.len()..header.len() + b64_len].copy_from_slice(&accept_b64[..b64_len]);
-    buf[header.len() + b64_len..total].copy_from_slice(trailer);
-    total
+/// The `Sec-WebSocket-Accept` value and the response itself come from the
+/// `embedded-websocket` crate's RFC 6455 server handshake. Returns the number
+/// of bytes written to `buf`, or `None` if the key is not ASCII or `buf` is
+/// shorter than [`UPGRADE_RESPONSE_LEN`].
+pub fn build_upgrade_response(key: &[u8; 24], buf: &mut [u8]) -> Option<usize> {
+    if buf.len() < UPGRADE_RESPONSE_LEN {
+        return None;
+    }
+    let key = core::str::from_utf8(key).ok()?;
+    let mut ws_key = embedded_websocket::WebSocketKey::new();
+    ws_key.push_str(key).ok()?;
+    embedded_websocket::WebSocketServer::new_server()
+        .server_accept(&ws_key, None, &mut buf[..UPGRADE_RESPONSE_LEN])
+        .ok()
 }
 
 /// Reads a single WebSocket frame from the TCP socket.
@@ -352,26 +293,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_base64_encode_sha1_digest() {
-        // RFC 6455 test vector: SHA-1 of "dGhlIHNhbXBsZSBub25jZQ==258EAFA5-E914-47DA-95CA-5AB5D3F3ABDA"
-        let hash: [u8; 20] = [
-            0xb3, 0x7a, 0x4f, 0x2c, 0xc0, 0x62, 0x4f, 0x16, 0x90, 0xf6, 0x46, 0x06, 0xcf, 0x38,
-            0x59, 0x45, 0xb2, 0xbe, 0xc4, 0xea,
-        ];
-        let mut output = [0u8; 28];
-        let len = base64_encode(&hash, &mut output);
-        assert_eq!(len, 28);
-        assert_eq!(&output[..len], b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
-    }
-
-    #[test]
-    fn test_base64_encode_empty() {
-        let mut output = [0u8; 4];
-        let len = base64_encode(&[], &mut output);
-        assert_eq!(len, 0);
-    }
-
-    #[test]
     fn test_parse_upgrade_key_found() {
         let request = b"GET / HTTP/1.1\r\nHost: localhost\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n";
         let key = parse_upgrade_key(request);
@@ -418,23 +339,32 @@ mod tests {
     }
 
     #[test]
-    fn test_base64_encode_two_byte_padding() {
-        // Input of length 1 -- should produce 4 chars with two '=' pads
-        let mut output = [0u8; 4];
-        let len = base64_encode(&[0xFF], &mut output);
-        assert_eq!(len, 4);
-        assert_eq!(output[2], b'=');
-        assert_eq!(output[3], b'=');
+    fn test_build_upgrade_response_rfc6455_accept_value() {
+        // RFC 6455 section 1.3 example: this key must yield this accept value.
+        let key = *b"dGhlIHNhbXBsZSBub25jZQ==";
+        let mut buf = [0u8; 256];
+        let len = build_upgrade_response(&key, &mut buf).expect("handshake response");
+        assert_eq!(len, UPGRADE_RESPONSE_LEN);
+        let response = core::str::from_utf8(&buf[..len]).expect("valid utf-8");
+        assert!(response.starts_with("HTTP/1.1 101 Switching Protocols\r\n"));
+        assert!(response.contains("\r\nUpgrade: websocket\r\n"));
+        assert!(response.contains("\r\nConnection: Upgrade\r\n"));
+        assert!(response.contains("\r\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"));
+        assert!(response.ends_with("\r\n\r\n"));
     }
 
     #[test]
-    fn test_build_upgrade_response_format() {
-        let key = *b"dGhlIHNhbXBsZSBub25jZQ==";
+    fn test_build_upgrade_response_rejects_non_ascii_key() {
+        let mut key = *b"dGhlIHNhbXBsZSBub25jZQ==";
+        key[0] = 0xFF;
         let mut buf = [0u8; 256];
-        let len = build_upgrade_response(&key, &mut buf);
-        let response = core::str::from_utf8(&buf[..len]).expect("valid utf-8");
-        assert!(response.starts_with("HTTP/1.1 101"));
-        assert!(response.contains("Sec-WebSocket-Accept:"));
-        assert!(response.ends_with("\r\n\r\n"));
+        assert_eq!(build_upgrade_response(&key, &mut buf), None);
+    }
+
+    #[test]
+    fn test_build_upgrade_response_rejects_short_buffer() {
+        let key = *b"dGhlIHNhbXBsZSBub25jZQ==";
+        let mut buf = [0u8; UPGRADE_RESPONSE_LEN - 1];
+        assert_eq!(build_upgrade_response(&key, &mut buf), None);
     }
 }

@@ -198,7 +198,11 @@ pub async fn run_with_api<B: I2cBusSet>(
         };
 
         let mut resp_buf = [0u8; 256];
-        let resp_len = crate::ws_framing::build_upgrade_response(&key, &mut resp_buf);
+        let Some(resp_len) = crate::ws_framing::build_upgrade_response(&key, &mut resp_buf) else {
+            defmt::warn!("WS: invalid Sec-WebSocket-Key");
+            socket.close();
+            continue;
+        };
         if crate::ws_framing::write_all_to_socket(&mut socket, &resp_buf[..resp_len])
             .await
             .is_err()
