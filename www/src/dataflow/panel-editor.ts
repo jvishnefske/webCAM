@@ -359,7 +359,7 @@ function refreshPanelList(): void {
       panelKeys.push(key.slice('panel:'.length));
     }
   }
-  panelKeys.sort((a, b) => a.localeCompare(b));
+  panelKeys.sort();
 
   if (panelKeys.length === 0) {
     const empty = document.createElement('div');
