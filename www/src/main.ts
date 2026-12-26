@@ -3,13 +3,14 @@
 import init from '../pkg/rustcam.js';
 import initSim from '../pkg/rustsim.js';
 import { $ } from './dom.js';
-import * as cam from './cam.js';
-import { loadSim, resizeSim } from './sim.js';
+// The CAM and sketch modules are shared with the standalone CAM page.
+import * as cam from '../../www-cam/src/cam.js';
+import { loadSim, resizeSim } from '../../www-cam/src/sim.js';
 import {
   sketchShapes, sketchToSvg, getCurrentMode, setCurrentMode,
   resizeSketchCanvas, redrawSketch as baseRedraw,
-} from './sketch.js';
-import { drawConstraintOverlay } from './constraints.js';
+} from '../../www-cam/src/sketch.js';
+import { drawConstraintOverlay } from '../../www-cam/src/constraints.js';
 import { initDataflow, resizeDataflow, activateDataflow } from './dataflow/index.js';
 import { initPanel, activatePanel } from './dataflow/panel-editor.js';
 import { initVersion } from './version.js';

@@ -107,7 +107,9 @@ src/
   lib.rs                 # WASM API surface (wasm-bindgen exports)
 
 www/                     # (deprecated) Legacy TypeScript frontend — use hil/combined-frontend/
-  src/
+  index.template.html    # index.html is generated from this by compose-html.mjs (npm run build):
+                         #   it pulls the <!-- region:... --> sections of www-cam/ and www-dataflow/index.html
+  src/                   # CAM/sketch modules are imported from www-cam/src
     dataflow/            # Block editor UI
       editor.ts          # Workspace orchestrator
       graph.ts           # DataflowManager (WASM wrapper)

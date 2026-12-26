@@ -37,7 +37,7 @@ const appCtx = await esbuild.context({
 // Web Worker bundle
 const workerCtx = await esbuild.context({
   ...shared,
-  entryPoints: ['src/worker.ts'],
+  entryPoints: ['../www-cam/src/worker.ts'],
   outfile: 'dist/worker.js',
 });
 
