@@ -90,7 +90,7 @@ hil-backplane = { path = "hil/hil-backplane", default-features = false }
 hil-firmware-support = { path = "hil/hil-firmware-support" }
 dap-dispatch = { path = "hil/dap-dispatch" }
 embassy-stm32 = { version = "0.2", default-features = false }
-sha1_smol = "1"
+embedded-websocket = { version = "0.9.5", default-features = false }
 
 [profile.dev]
 codegen-units = 1
