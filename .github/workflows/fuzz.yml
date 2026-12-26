@@ -56,9 +56,19 @@ jobs:
       - name: Install cargo-fuzz
         if: steps.cargo-fuzz-cache.outputs.cache-hit != 'true'
         run: cargo install cargo-fuzz --locked --version "$CARGO_FUZZ_VERSION"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # GitHub's own actions/cache, the same pin ci.yml runs with. With the
+      # third-party Swatinem/rust-cache here, every run of this workflow
+      # ended in startup_failure before any job started.
+      - name: Cache cargo registry and fuzz build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          workspaces: fuzz
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            fuzz/target/
+          key: fuzz-build-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('fuzz/Cargo.lock', 'fuzz/rust-toolchain.toml') }}
+          restore-keys: fuzz-build-${{ runner.os }}-${{ matrix.target }}-
       - name: Restore corpus
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

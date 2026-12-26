@@ -13,7 +13,7 @@ wasm-pack build --target web --release 2>/dev/null || echo "WARN: wasm-pack buil
 
 echo "=== Building DAG editor JS ==="
 cd "$ROOT/www"
-npx esbuild dag/dag-editor.ts --bundle --format=esm --target=es2022 --minify --external:../pkg/rustcam.js --outfile=dag/dag-editor.js 2>/dev/null || echo "WARN: esbuild failed"
+./node_modules/.bin/esbuild dag/dag-editor.ts --bundle --format=esm --target=es2022 --minify --external:../pkg/rustcam.js --outfile=dag/dag-editor.js 2>/dev/null || echo "WARN: esbuild failed"
 
 echo "=== Gzipping assets ==="
 cd "$ROOT"

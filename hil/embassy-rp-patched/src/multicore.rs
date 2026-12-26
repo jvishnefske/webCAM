@@ -328,7 +328,7 @@ fn fifo_read_wfe() -> u32 {
 fn fifo_drain() {
     let sio = pac::SIO;
     while sio.fifo().st().read().vld() {
-        let _ = sio.fifo().rd().read();
+        let _discarded_word: u32 = sio.fifo().rd().read();
     }
 }
 

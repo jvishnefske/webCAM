@@ -181,7 +181,8 @@ impl<'d, T: Instance, M: Mode> Spi<'d, T, M> {
             while !p.sr().read().tnf() {}
             p.dr().write(|w| w.set_data(b as _));
             while !p.sr().read().rne() {}
-            let _ = p.dr().read();
+            // Pop the byte clocked in during the write so the RX FIFO cannot overrun.
+            let _rx_discard = p.dr().read();
         }
         self.flush()?;
         Ok(())

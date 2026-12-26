@@ -136,7 +136,8 @@ impl<F: FnOnce()> OnDrop<F> {
     }
 
     pub fn defuse(self) {
-        mem::forget(self)
+        // Disarm without running the callback: `ManuallyDrop` skips `Drop`.
+        let _defused = mem::ManuallyDrop::new(self);
     }
 }
 
