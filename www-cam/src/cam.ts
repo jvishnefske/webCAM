@@ -115,6 +115,11 @@ dropZone.addEventListener('drop', e => {
 });
 fileInput.addEventListener('change', () => { if (fileInput.files?.length) handleFile(fileInput.files[0]); });
 
+function showReadError(file: File, e: unknown): void {
+  statusEl.textContent = `Could not read ${file.name}: ${e instanceof Error ? e.message : String(e)}`;
+  statusEl.className = 'text-xs mt-2 min-h-4 text-danger';
+}
+
 function handleFile(file: File): void {
   const ext = file.name.split('.').pop()?.toLowerCase();
   if (ext === 'stl') {
@@ -124,7 +129,7 @@ function handleFile(file: File): void {
       filenameEl.textContent = file.name;
       generateBtn.disabled = !wasmReady;
       tryPreview();
-    });
+    }).catch((e: unknown) => showReadError(file, e));
   } else if (ext === 'svg') {
     fileType = 'svg';
     file.text().then(txt => {
@@ -132,7 +137,7 @@ function handleFile(file: File): void {
       filenameEl.textContent = file.name;
       generateBtn.disabled = !wasmReady;
       tryPreview();
-    });
+    }).catch((e: unknown) => showReadError(file, e));
   } else {
     statusEl.textContent = 'Unsupported file type: .' + ext;
     statusEl.className = 'text-xs mt-2 min-h-4 text-danger';
@@ -353,6 +358,10 @@ generateBtn.addEventListener('click', () => {
 copyBtn.addEventListener('click', () => {
   navigator.clipboard.writeText(gcodeOut.value).then(() => {
     copyBtn.textContent = 'Copied!';
+    setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+  }).catch(() => {
+    // Clipboard access can be denied (permissions, insecure context).
+    copyBtn.textContent = 'Copy failed';
     setTimeout(() => copyBtn.textContent = 'Copy', 1500);
   });
 });

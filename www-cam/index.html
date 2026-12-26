@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- region:page-head (also included in www/index.html) -->
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
@@ -12,6 +13,7 @@
   <h1 class="text-lg font-semibold">Wasm Engineered Browser Computer-Aided Manufacturing</h1>
   <span class="text-text-dim text-[13px]">STL / SVG &rarr; G-code &mdash; runs entirely in your browser</span>
   <div class="flex gap-0.5 ml-auto bg-bg rounded-md p-0.5" id="mode-switcher">
+<!-- endregion:page-head -->
     <button class="active bg-transparent border-none text-text-dim text-[13px] font-semibold px-4 py-1.5 rounded cursor-pointer transition-colors duration-150 [&.active]:bg-accent [&.active]:text-white" data-mode="cam">CAM</button>
     <button class="bg-transparent border-none text-text-dim text-[13px] font-semibold px-4 py-1.5 rounded cursor-pointer transition-colors duration-150 [&.active]:bg-accent [&.active]:text-white" data-mode="sketch">2D Sketch</button>
   </div>
@@ -21,16 +23,19 @@
   <!-- Sidebar -->
   <div class="sidebar bg-surface border-r border-border p-4 overflow-y-auto">
     <div id="cam-sidebar-content">
+    <!-- region:cam-sidebar (also included in www/index.html) -->
     <section class="mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Input File</h2>
       <div class="drop-zone border-2 border-dashed border-border rounded-lg px-4 py-8 text-center cursor-pointer transition-colors duration-200 mb-3 hover:border-accent hover:bg-[rgba(79,140,255,0.06)]" id="drop-zone">
         <p class="text-[13px] text-text-dim">Drop an <b>.stl</b> or <b>.svg</b> file here<br/>or click to browse</p>
         <div class="text-accent font-semibold mt-2 text-sm" id="filename"></div>
       </div>
+      <label for="file-input" class="sr-only">Input file (.stl or .svg)</label>
       <input type="file" id="file-input" accept=".stl,.svg" hidden/>
     </section>
     <section class="mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Machine</h2>
+      <label for="machine-type" class="sr-only">Machine</label>
       <select id="machine-type" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2">
         <option value="cnc_mill">CNC Mill</option>
         <option value="laser_cutter">Laser Cutter</option>
@@ -38,6 +43,7 @@
     </section>
     <section class="mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Strategy</h2>
+      <label for="strategy" class="sr-only">Strategy</label>
       <select id="strategy" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2">
         <option value="contour">Contour (profile cut)</option>
         <option value="pocket">Pocket (area clear)</option>
@@ -50,28 +56,28 @@
     </section>
     <section class="mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Tool</h2>
-      <label class="block text-[13px] text-text-dim mb-1">Tool type</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="tool-type">Tool type</label>
       <select id="tool-type" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2">
         <option value="end_mill">End Mill</option>
         <option value="ball_end">Ball End</option>
         <option value="face_mill">Face Mill</option>
       </select>
-      <label class="block text-[13px] text-text-dim mb-1">Tool diameter (mm)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="tool-diameter">Tool diameter (mm)</label>
       <input type="number" id="tool-diameter" value="3.175" step="0.1" min="0.1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
       <div id="effective-diameter-row" class="hidden">
-        <label class="block text-[13px] text-text-dim mb-1">Effective diameter (mm)</label>
+        <label class="block text-[13px] text-text-dim mb-1" for="effective-diameter">Effective diameter (mm)</label>
         <input type="number" id="effective-diameter" value="3.175" step="0.1" min="0.1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
       </div>
       <div id="corner-radius-row" class="hidden">
-        <label class="block text-[13px] text-text-dim mb-1">Corner radius (mm)</label>
+        <label class="block text-[13px] text-text-dim mb-1" for="corner-radius">Corner radius (mm)</label>
         <input type="number" id="corner-radius" value="0" step="0.1" min="0" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
       </div>
-      <label class="block text-[13px] text-text-dim mb-1">Step-over (mm)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="step-over">Step-over (mm)</label>
       <input type="number" id="step-over" value="1.5" step="0.1" min="0.1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
     </section>
     <section id="zigzag-options" class="hidden mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Zigzag Options</h2>
-      <label class="block text-[13px] text-text-dim mb-1">Scan direction</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="scan-direction">Scan direction</label>
       <select id="scan-direction" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2">
         <option value="x">X (rows along X)</option>
         <option value="y">Y (rows along Y)</option>
@@ -83,31 +89,31 @@
         <input type="checkbox" id="climb-cut"/>
         Climb cutting
       </label>
-      <label class="block text-[13px] text-text-dim mb-1">Number of passes</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="perimeter-passes">Number of passes</label>
       <input type="number" id="perimeter-passes" value="1" step="1" min="1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
     </section>
     <section id="cnc-params" class="mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Cutting</h2>
-      <label class="block text-[13px] text-text-dim mb-1">Cut depth (mm, negative)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="cut-depth">Cut depth (mm, negative)</label>
       <input type="number" id="cut-depth" value="-1" step="0.5" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Step-down per pass (mm)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="step-down">Step-down per pass (mm)</label>
       <input type="number" id="step-down" value="1" step="0.25" min="0.1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Feed rate (mm/min)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="feed-rate">Feed rate (mm/min)</label>
       <input type="number" id="feed-rate" value="800" step="50" min="1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Plunge rate (mm/min)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="plunge-rate">Plunge rate (mm/min)</label>
       <input type="number" id="plunge-rate" value="300" step="50" min="1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Spindle speed (RPM)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="spindle-speed">Spindle speed (RPM)</label>
       <input type="number" id="spindle-speed" value="12000" step="500" min="0" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Safe Z (mm)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="safe-z">Safe Z (mm)</label>
       <input type="number" id="safe-z" value="5" step="1" min="0.5" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
     </section>
     <section id="laser-params" class="hidden mb-5">
       <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Laser</h2>
-      <label class="block text-[13px] text-text-dim mb-1">Laser power (%)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="laser-power">Laser power (%)</label>
       <input type="number" id="laser-power" value="100" step="5" min="0" max="100" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Feed rate (mm/min)</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="laser-feed-rate">Feed rate (mm/min)</label>
       <input type="number" id="laser-feed-rate" value="1000" step="50" min="1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-      <label class="block text-[13px] text-text-dim mb-1">Number of passes</label>
+      <label class="block text-[13px] text-text-dim mb-1" for="laser-passes">Number of passes</label>
       <input type="number" id="laser-passes" value="1" step="1" min="1" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
       <label class="block text-[13px] text-text-dim mb-1">
         <input type="checkbox" id="air-assist"/>
@@ -132,9 +138,9 @@
       </section>
       <section class="mb-5">
         <h2 class="text-[13px] uppercase tracking-wider text-text-dim mb-3">Canvas</h2>
-        <label class="block text-[13px] text-text-dim mb-1">Grid snap (mm)</label>
+        <label class="block text-[13px] text-text-dim mb-1" for="grid-snap">Grid snap (mm)</label>
         <input type="number" id="grid-snap" value="1" step="0.5" min="0" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
-        <label class="block text-[13px] text-text-dim mb-1">Canvas size (mm)</label>
+        <label class="block text-[13px] text-text-dim mb-1" for="canvas-size">Canvas size (mm)</label>
         <input type="number" id="canvas-size" value="100" step="10" min="10" class="w-full bg-bg border border-border text-text px-2 py-1.5 rounded text-[13px] mb-2 focus:outline-none focus:border-accent"/>
       </section>
       <section class="mb-5">
@@ -164,12 +170,14 @@
         <div class="text-xs mt-2 min-h-4" id="sketch-status"></div>
       </section>
     </div><!-- sketch-sidebar-content -->
+    <!-- endregion:cam-sidebar -->
   </div>
 
   <!-- Preview canvas -->
   <div class="preview bg-bg flex flex-col border-r border-border">
     <div class="text-[13px] uppercase tracking-wider text-text-dim px-4 py-3 border-b border-border" id="preview-header">Toolpath Preview</div>
     <canvas id="preview-canvas"></canvas>
+    <!-- region:cam-workspace (also included in www/index.html) -->
     <div id="sketch-canvas-wrap" class="flex-1 relative" style="display:none">
       <canvas id="sketch-canvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
       <div class="absolute top-2 right-3 text-[11px] text-text-dim font-mono" id="sketch-cursor-pos"></div>
@@ -190,6 +198,7 @@
         <button class="btn btn-sm btn-secondary" id="copy-btn">Copy</button>
         <button class="btn btn-sm btn-secondary" id="download-btn">Download .nc</button>
       </div>
+      <label for="gcode-output" class="sr-only">G-code output</label>
       <textarea id="gcode-output" readonly placeholder="G-code will appear here after generation..." class="flex-1 bg-surface text-text border-none p-3 font-mono text-xs leading-relaxed resize-none overflow-auto"></textarea>
     </div>
 
@@ -201,13 +210,15 @@
       <div class="flex items-center gap-2 px-3 py-2 border-t border-border bg-surface">
         <button class="btn btn-sm btn-secondary" id="sim-play">Play</button>
         <button class="btn btn-sm btn-secondary" id="sim-reset">Reset</button>
-        <label class="m-0 text-[11px] min-w-[50px]">Speed</label>
+        <label class="m-0 text-[11px] min-w-[50px]" for="sim-speed">Speed</label>
         <input type="range" id="sim-speed" min="1" max="200" value="50" class="w-20 flex-none"/>
+        <label for="sim-scrub" class="sr-only">Simulation position</label>
         <input type="range" class="flex-[3]" id="sim-scrub" min="0" max="1" step="0.001" value="0"/>
         <div class="text-[11px] text-text-dim min-w-[90px] text-right font-mono" id="sim-info">0 / 0</div>
       </div>
     </div>
   </div>
+    <!-- endregion:cam-workspace -->
 </div>
 
 <script type="module" src="./dist/main.js"></script>

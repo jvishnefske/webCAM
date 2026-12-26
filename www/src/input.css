@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* index.html is generated (gitignored, so not auto-detected) and the CAM
+   modules are shared from www-cam/src: scan both for class names. */
+@source "../index.html";
+@source "../../www-cam/src";
+
 /* ── Theme tokens ─────────────────────────────────────────────────── */
 @theme {
   --color-bg: #0f1117;

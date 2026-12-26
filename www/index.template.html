@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!-- include:../www-cam/index.html#page-head -->
+    <button class="bg-transparent border-none text-text-dim text-[13px] font-semibold px-4 py-1.5 rounded cursor-pointer transition-colors duration-150 [&.active]:bg-accent [&.active]:text-white" data-mode="cam">CAM</button>
+    <button class="bg-transparent border-none text-text-dim text-[13px] font-semibold px-4 py-1.5 rounded cursor-pointer transition-colors duration-150 [&.active]:bg-accent [&.active]:text-white" data-mode="sketch">2D Sketch</button>
+    <!-- include:../www-dataflow/index.html#dataflow-mode-tabs -->
+  </div>
+</header>
+
+<div class="app dataflow-mode">
+  <!-- Sidebar -->
+  <div class="sidebar bg-surface border-r border-border p-4 overflow-y-auto">
+    <div id="cam-sidebar-content" class="hidden">
+    <!-- include:../www-cam/index.html#cam-sidebar -->
+
+    <!-- include:../www-dataflow/index.html#dataflow-sidebar-top -->
+
+      <!-- Multi-Board Deployment -->
+      <section class="mb-4">
+        <h2 class="df-section-head">Boards</h2>
+        <div id="df-board-list" class="mb-2 text-xs"></div>
+        <div class="flex gap-1 mb-1">
+          <label for="df-board-name" class="sr-only">Board node ID</label>
+          <input id="df-board-name" type="text" placeholder="node_id" class="flex-1 bg-bg border border-border text-text px-2 py-1 rounded text-xs focus:outline-none focus:border-accent"/>
+          <label for="df-board-mcu" class="sr-only">Board MCU</label>
+          <select id="df-board-mcu" class="bg-bg border border-border text-text px-1 py-1 rounded text-xs focus:outline-none focus:border-accent"></select>
+          <button class="btn btn-primary btn-sm" id="df-board-add">Add</button>
+        </div>
+        <div id="df-block-assignments" class="mb-2 text-xs max-h-[200px] overflow-y-auto"></div>
+      </section>
+      <!-- include:../www-dataflow/index.html#dataflow-sidebar-bottom -->
+  <!-- Preview canvas -->
+  <div class="preview bg-bg flex flex-col border-r border-border">
+    <div class="text-[13px] uppercase tracking-wider text-text-dim px-4 py-3 border-b border-border hidden" id="preview-header">Toolpath Preview</div>
+    <canvas id="preview-canvas" class="hidden"></canvas>
+    <!-- include:../www-cam/index.html#cam-workspace -->
+
+  <!-- include:../www-dataflow/index.html#dataflow-workspace -->
+<!-- Source: www/src/*.ts — run `npm run build` in www/ to rebuild. -->
+</body>
+</html>
