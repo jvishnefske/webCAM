@@ -125,10 +125,10 @@ fn json_block(
         .iter()
         .map(|name| format!(r#"{{"name": "{name}", "kind": "Float"}}"#))
         .collect();
+    let inputs = inputs_json.join(", ");
+    let outputs = outputs_json.join(", ");
     format!(
-        r#"{{"id": {id}, "block_type": "{block_type}", "name": "{block_type}_{id}", "inputs": [{inputs}], "outputs": [{outputs}], "config": {config}, "output_values": []}}"#,
-        inputs = inputs_json.join(", "),
-        outputs = outputs_json.join(", "),
+        r#"{{"id": {id}, "block_type": "{block_type}", "name": "{block_type}_{id}", "inputs": [{inputs}], "outputs": [{outputs}], "config": {config}, "output_values": []}}"#
     )
 }
 

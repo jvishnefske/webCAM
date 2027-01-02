@@ -1,6 +1,7 @@
 /** Web Worker for off-thread G-code generation. */
 
 import init, { process_stl_progress, process_svg_progress } from '../pkg/rustcam.js';
+import { fromOwnerPage } from './worker-origin';
 
 let wasmReady = false;
 
@@ -15,6 +16,9 @@ boot().catch(e => {
 });
 
 self.onmessage = (evt: MessageEvent) => {
+  if (!fromOwnerPage(evt.origin, self.location.origin)) {
+    return;
+  }
   const { fileData, fileType, configJson } = evt.data;
   if (!wasmReady) {
     self.postMessage({ type: 'error', error: 'WASM not ready' });

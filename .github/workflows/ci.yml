@@ -93,6 +93,16 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           ./node_modules/.bin/vitest run --coverage
           sed -i 's|^SF:|SF:www-dataflow/|' coverage/lcov.info
+      # www-cam has no vitest coverage provider; its worker's message filter is a
+      # dependency-free module, so Node's own test runner measures it.
+      - name: www-cam worker tests with coverage
+        run: |
+          mkdir -p www-cam/coverage
+          node --test --experimental-test-coverage \
+            --test-coverage-include='www-cam/src/**' \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=www-cam/coverage/lcov.info \
+            tests/www-cam-worker-origin.test.ts
       - name: Upload lcov reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -100,6 +110,7 @@ jobs:
           path: |
             www/coverage/lcov.info
             www-dataflow/coverage/lcov.info
+            www-cam/coverage/lcov.info
           if-no-files-found: error
 
   sonar:
