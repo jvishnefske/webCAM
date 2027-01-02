@@ -142,8 +142,9 @@ pub fn App() -> impl IntoView {
             });
         }
         Response::Error { message: msg } => {
+            let line = format!("[ERR] {msg}");
             set_console_log.update(|log| {
-                log.push(format!("[ERR] {msg}"));
+                log.push(line);
             });
             set_fw_response.set(Some(resp.clone()));
         }

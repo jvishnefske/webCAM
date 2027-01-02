@@ -244,8 +244,6 @@ test.describe('Block Editor Connections', () => {
 
     // Use the WASM API directly to add blocks and inspect
     const result = await page.evaluate(async () => {
-      // Access the WASM functions
-      const w = (window as any);
       // The rustsim module should be loaded
       const mod = await import('/pkg/rustsim.js');
 
@@ -254,8 +252,8 @@ test.describe('Block Editor Connections', () => {
       // Add blocks with known configs
       const constId = mod.dataflow_add_block(graphId, 'constant', '{"value":42.0}');
       const gainId = mod.dataflow_add_block(graphId, 'gain', '{"op":"Gain","param1":2.0,"param2":0.0}');
-      const addId = mod.dataflow_add_block(graphId, 'add', '{}');
-      const adcId = mod.dataflow_add_block(graphId, 'adc_source', '{"channel":0,"resolution_bits":12}');
+      mod.dataflow_add_block(graphId, 'add', '{}');
+      mod.dataflow_add_block(graphId, 'adc_source', '{"channel":0,"resolution_bits":12}');
 
       // Get snapshot
       const snap = JSON.parse(mod.dataflow_snapshot(graphId));

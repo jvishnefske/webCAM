@@ -142,7 +142,8 @@ pub fn App() -> impl IntoView {
     // Send helper for child components - pure function, no non-Send captures
     let send = move |req: Request| {
         if let Err(e) = ws_client::send_request(&req) {
-            set_console_log.update(|log| log.push(format!("[ERR] Send failed: {e}")));
+            let line = format!("[ERR] Send failed: {e}");
+            set_console_log.update(|log| log.push(line));
         }
     };
 

@@ -487,10 +487,7 @@ pub fn DagEditorPanel() -> impl IntoView {
 
         let status_setter = set_deploy_status;
         wasm_bindgen_futures::spawn_local(async move {
-            match deploy_to_mcu(&cbor_bytes).await {
-                Ok(msg) => status_setter.set(format!("Deployed: {}", msg)),
-                Err(e) => status_setter.set(format!("Deploy failed: {}", e)),
-            }
+            status_setter.set(deploy_status(deploy_to_mcu(&cbor_bytes).await));
         });
     };
 
@@ -498,10 +495,7 @@ pub fn DagEditorPanel() -> impl IntoView {
     let _on_tick = move |_: web_sys::MouseEvent| {
         let status_setter = set_deploy_status;
         wasm_bindgen_futures::spawn_local(async move {
-            match tick_mcu().await {
-                Ok(msg) => status_setter.set(format!("Tick: {}", msg)),
-                Err(e) => status_setter.set(format!("Tick failed: {}", e)),
-            }
+            status_setter.set(tick_status(tick_mcu().await));
         });
     };
 
@@ -892,6 +886,22 @@ pub fn DagEditorPanel() -> impl IntoView {
             />
         </div>
         </div>
+    }
+}
+
+/// The status line shown after a deploy to the MCU.
+fn deploy_status(result: Result<String, String>) -> String {
+    match result {
+        Ok(msg) => format!("Deployed: {msg}"),
+        Err(e) => format!("Deploy failed: {e}"),
+    }
+}
+
+/// The status line shown after one tick of the deployed DAG.
+fn tick_status(result: Result<String, String>) -> String {
+    match result {
+        Ok(msg) => format!("Tick: {msg}"),
+        Err(e) => format!("Tick failed: {e}"),
     }
 }
 
