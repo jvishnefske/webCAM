@@ -487,7 +487,7 @@ pub fn DagEditorPanel() -> impl IntoView {
 
         let status_setter = set_deploy_status;
         wasm_bindgen_futures::spawn_local(async move {
-            status_setter.set(deploy_status(deploy_to_mcu(&cbor_bytes).await));
+            status_setter.set(deploy_status_line(deploy_to_mcu(&cbor_bytes).await));
         });
     };
 
@@ -890,7 +890,7 @@ pub fn DagEditorPanel() -> impl IntoView {
 }
 
 /// The status line shown after a deploy to the MCU.
-fn deploy_status(result: Result<String, String>) -> String {
+fn deploy_status_line(result: Result<String, String>) -> String {
     match result {
         Ok(msg) => format!("Deployed: {msg}"),
         Err(e) => format!("Deploy failed: {e}"),
